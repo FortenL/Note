@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>16號發薪記帳本</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --expense: #e11d48;
+      --income: #059669;
+      --invest: #7c3aed;
+      --warn: #d97706;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    header h1 {
+      font-size: 1.15rem;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    /* 頁面切換 */
+    .page-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e5e7eb;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .page-nav button {
+      border: none;
+      background: transparent;
+      padding: 9px 0;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #4b5563;
+      cursor: pointer;
+    }
+    .page-nav button.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .cycle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .cycle-bar button {
+      border: none;
+      background: #f3f4f6;
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .cycle-label { text-align: center; }
+    .cycle-label .main { font-weight: 700; font-size: 0.98rem; }
+    .cycle-label .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .stat-box {
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 10px 6px;
+    }
+    .stat-box .label { font-size: 0.72rem; color: var(--muted); }
+    .stat-box .val { font-size: 0.95rem; font-weight: 700; margin-top: 4px; }
+    .c-exp { color: var(--expense); }
+    .c-inc { color: var(--income); }
+    .c-inv { color: var(--invest); }
+
+    .net-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+    }
+    .net-row strong { font-size: 1.05rem; }
+
+    /* 預算條 */
+    .budget-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+    }
+    .bar-track {
+      height: 9px;
+      background: #f3f4f6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .budget-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    /* 固定項目 */
+    .rec-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 0.84rem;
+    }
+    .rec-item:last-child { border-bottom: none; }
+    .btn-sm {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary-sm {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .type-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .type-tabs button {
+      border: none;
+      background: transparent;
+      padding: 8px 0;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .type-tabs button.active[data-type="expense"] { background: #fff; color: var(--expense); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .type-tabs button.active[data-type="income"] { background: #fff; color: var(--income); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .type-tabs button.active[data-type="invest"] { background: #fff; color: var(--invest); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input[type="date"], input[type="number"], input[type="text"], select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .cat-btn {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .cat-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+    .submit-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .link-btn {
+      border: none;
+      background: none;
+      color: var(--primary);
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 0;
+    }
+    .bar-item { margin-bottom: 8px; }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 3px;
+    }
+
+    .tx-list { list-style: none; padding: 0; margin: 0; }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 0.88rem;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-meta { display: flex; flex-direction: column; gap: 2px; }
+    .tx-meta .title { font-weight: 600; }
+    .tx-meta .date { font-size: 0.74rem; color: var(--muted); }
+    .tx-right { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .del-btn {
+      border: none;
+      background: none;
+      color: #9ca3af;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding: 14px 0;
+    }
+
+    /* 趨勢長條圖 */
+    .trend-row {
+      display: grid;
+      grid-template-columns: 58px 1fr 74px;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.78rem;
+      margin-bottom: 8px;
+    }
+    .trend-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .trend-track {
+      height: 6px;
+      background: #f3f4f6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .rec-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>16號發薪記帳本</h1>
+      <button class="link-btn" onclick="exportCSV()">匯出 CSV</button>
+    </header>
+
+    <!-- 雙頁面切換 -->
+    <div class="page-nav">
+      <button id="navLedger" class="active" onclick="switchPage('ledger')">記帳與支出</button>
+      <button id="navIncome" onclick="switchPage('income')">收入總覽</button>
+    </div>
+
+    <!-- 共用：薪資週期切換 -->
+    <div class="cycle-bar">
+      <button onclick="shiftCycle(-1)">‹</button>
+      <div class="cycle-label">
+        <div class="main" id="cycleTitle">2026 年 12 月薪資期</div>
+        <div class="sub" id="cycleRange">2026/12/16 – 2027/01/15</div>
+      </div>
+      <button onclick="shiftCycle(1)">›</button>
+    </div>
+
+    <!-- ==================== 頁面 1：記帳與支出 ==================== -->
+    <div id="pageLedger">
+      <!-- 當期總結 -->
+      <div class="card">
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="label">總收入</div>
+            <div class="val c-inc" id="sumIncome">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">總支出</div>
+            <div class="val c-exp" id="sumExpense">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">投資／存下</div>
+            <div class="val c-inv" id="sumInvest">$0</div>
+          </div>
+        </div>
+        <div class="net-row">
+          <span>本期剩餘可用現金</span>
+          <strong id="sumBalance">$0</strong>
+        </div>
+      </div>
+
+      <!-- 每月支出預算進度條 -->
+      <div class="card">
+        <div class="budget-head">
+          <span><strong>每月支出預算</strong>（目前 <span id="budgetUsedPct">0%</span>）</span>
+          <button class="link-btn" onclick="editBudget()">設定預算</button>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="budgetBar" style="width:0%;background:var(--income);"></div>
+        </div>
+        <div class="budget-sub">
+          <span id="budgetSpentText">已支出 $0</span>
+          <span id="budgetLimitText">預算 $25,000</span>
+        </div>
+      </div>
+
+      <!-- 每月固定帳單一鍵帶入 -->
+      <div class="card">
+        <div class="section-title">
+          <span>每月固定帳單／定期定額</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="link-btn" onclick="toggleRecForm()">+ 新增</button>
+            <button class="btn-primary-sm" onclick="applyRecurring()">一鍵帶入本期</button>
+          </div>
+        </div>
+        <div id="recList"></div>
+        <div id="recForm" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
+          <div class="rec-form">
+            <select id="recType">
+              <option value="invest">投資／存下</option>
+              <option value="expense">支出</option>
+              <option value="income">收入</option>
+            </select>
+            <input type="number" id="recAmount" placeholder="金額" inputmode="numeric" />
+          </div>
+          <div class="rec-form">
+            <input type="text" id="recCat" placeholder="分類（如：固定帳單）" />
+            <input type="text" id="recNote" placeholder="項目名稱（如：房租）" />
+          </div>
+          <button class="btn-sm" style="width:100%;margin-top:6px;" onclick="addRecurring()">儲存固定項目</button>
+        </div>
+      </div>
+
+      <!-- 快速輸入 -->
+      <div class="card">
+        <div class="type-tabs">
+          <button class="active" data-type="expense" onclick="setType('expense')">支出</button>
+          <button data-type="income" onclick="setType('income')">收入</button>
+          <button data-type="invest" onclick="setType('invest')">投資／存下</button>
+        </div>
+        <div class="input-row">
+          <input type="date" id="txDate" />
+          <input type="number" id="txAmount" placeholder="金額" inputmode="numeric" />
+        </div>
+        <div class="cats" id="catContainer"></div>
+        <input type="text" id="txNote" placeholder="備註（選填，例如：午餐、006208 定期定額）" />
+        <button class="submit-btn" onclick="addTx()">新增紀錄</button>
+      </div>
+
+      <!-- 支出分類佔比 -->
+      <div class="card hidden" id="breakdownCard">
+        <div class="section-title"><span>支出分類總結</span></div>
+        <div id="breakdownList"></div>
+      </div>
+
+      <!-- 當期明細 -->
+      <div class="card">
+        <div class="section-title">
+          <span>本期明細</span>
+          <span style="font-weight:400;color:var(--muted);" id="txCount">0 筆</span>
+        </div>
+        <ul class="tx-list" id="txList"></ul>
+      </div>
+    </div>
+
+    <!-- ==================== 頁面 2：收入總覽 ==================== -->
+    <div id="pageIncome" class="hidden">
+      <div class="card">
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="label">本期總收入</div>
+            <div class="val c-inc" id="incPageTotal">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">投資／存下</div>
+            <div class="val c-inv" id="incPageInvest">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">儲蓄率</div>
+            <div class="val" id="incPageRate">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快速新增收入 -->
+      <div class="card">
+        <div class="section-title"><span>快速記一筆收入</span></div>
+        <div class="input-row">
+          <input type="date" id="incDate" />
+          <input type="number" id="incAmount" placeholder="收入金額" inputmode="numeric" />
+        </div>
+        <div class="cats" id="incCatContainer"></div>
+        <input type="text" id="incNote" placeholder="備註（選填，例如：12月薪資、00878 配息）" />
+        <button class="submit-btn" style="background:var(--income);" onclick="addIncomeQuick()">新增收入</button>
+      </div>
+
+      <!-- 收入結構 -->
+      <div class="card">
+        <div class="section-title"><span>本期收入結構</span></div>
+        <div id="incBreakdown"></div>
+      </div>
+
+      <!-- 近 6 期趨勢 -->
+      <div class="card">
+        <div class="section-title">
+          <span>近 6 期趨勢</span>
+          <span style="font-size:0.74rem;font-weight:400;color:var(--muted);">
+            <span style="color:var(--income);">■</span> 收入　<span style="color:var(--invest);">■</span> 投資／存下
+          </span>
+        </div>
+        <div id="trendChart"></div>
+      </div>
+
+      <!-- 本期收入明細 -->
+      <div class="card">
+        <div class="section-title">
+          <span>本期收入明細</span>
+          <span style="font-weight:400;color:var(--muted);" id="incCount">0 筆</span>
+        </div>
+        <ul class="tx-list" id="incList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ledger_payday16_v1';
+    const BUDGET_KEY = 'ledger_payday16_budget';
+    const REC_KEY = 'ledger_payday16_recurring';
+
+    const CATS = {
+      expense: ['餐飲', '交通', '固定帳單', '購物', '運動/保養', '旅遊', '娛樂', '其他'],
+      income:  ['薪資', '獎金', '股利/配息', '其他收入'],
+      invest:  ['定期定額', '台股/ETF', '美股', '現金儲蓄']
+    };
+
+    const DEFAULT_REC = [
+      { id: 1, type: 'invest', category: '美股', note: '美股定期定額 (VOO/QQQM)', amount: 7000 }
+    ];
+
+    let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let budget = Number(localStorage.getItem(BUDGET_KEY) || 25000);
+    let recurring = JSON.parse(localStorage.getItem(REC_KEY) || JSON.stringify(DEFAULT_REC));
+
+    let currentPage = 'ledger';
+    let currentType = 'expense';
+    let selectedCat = CATS.expense[0];
+    let selectedIncCat = CATS.income[0];
+
+    function getCycleKey(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      let cy = y, cm = m;
+      if (d < 16) {
+        cm -= 1;
+        if (cm === 0) { cm = 12; cy -= 1; }
+      }
+      return `${cy}-${String(cm).padStart(2, '0')}`;
+    }
+
+    function addMonthsToCycle(cycleKey, delta) {
+      let [y, m] = cycleKey.split('-').map(Number);
+      m += delta;
+      while (m > 12) { m -= 12; y += 1; }
+      while (m < 1)  { m += 12; y -= 1; }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function getCycleRange(cycleKey) {
+      const [y, m] = cycleKey.split('-').map(Number);
+      const ny = m === 12 ? y + 1 : y;
+      const nm = m === 12 ? 1 : m + 1;
+      return {
+        start: `${y}/${String(m).padStart(2, '0')}/16`,
+        startIso: `${y}-${String(m).padStart(2, '0')}-16`,
+        end: `${ny}/${String(nm).padStart(2, '0')}/15`,
+        title: `${y} 年 ${m} 月薪資期`
+      };
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let currentCycle = getCycleKey(todayStr);
+
+    function init() {
+      document.getElementById('txDate').value = todayStr;
+      document.getElementById('incDate').value = todayStr;
+      renderCats();
+      renderIncCats();
+      renderRecurring();
+      render();
+    }
+
+    function switchPage(page) {
+      currentPage = page;
+      document.getElementById('navLedger').classList.toggle('active', page === 'ledger');
+      document.getElementById('navIncome').classList.toggle('active', page === 'income');
+      document.getElementById('pageLedger').classList.toggle('hidden', page !== 'ledger');
+      document.getElementById('pageIncome').classList.toggle('hidden', page !== 'income');
+      render();
+    }
+
+    function setType(type) {
+      currentType = type;
+      selectedCat = CATS[type][0];
+      document.querySelectorAll('.type-tabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.type === type);
+      });
+      renderCats();
+    }
+
+    function renderCats() {
+      document.getElementById('catContainer').innerHTML = CATS[currentType].map(cat =>
+        `<button class="cat-btn ${cat === selectedCat ? 'active' : ''}" onclick="pickCat('${cat}')">${cat}</button>`
+      ).join('');
+    }
+    function pickCat(cat) { selectedCat = cat; renderCats(); }
+
+    function renderIncCats() {
+      document.getElementById('incCatContainer').innerHTML = CATS.income.map(cat =>
+        `<button class="cat-btn ${cat === selectedIncCat ? 'active' : ''}" onclick="pickIncCat('${cat}')">${cat}</button>`
+      ).join('');
+    }
+    function pickIncCat(cat) { selectedIncCat = cat; renderIncCats(); }
+
+    function shiftCycle(delta) {
+      currentCycle = addMonthsToCycle(currentCycle, delta);
+      render();
+    }
+
+    function editBudget() {
+      const val = prompt('設定每期（16號～次月15號）的支出預算上限：', budget);
+      if (val === null) return;
+      const num = Number(val);
+      if (isNaN(num) || num <= 0) { alert('請輸入大於 0 的數字'); return; }
+      budget = num;
+      localStorage.setItem(BUDGET_KEY, String(budget));
+      render();
+    }
+
+    function toggleRecForm() {
+      document.getElementById('recForm').classList.toggle('hidden');
+    }
+
+    function renderRecurring() {
+      const el = document.getElementById('recList');
+      if (recurring.length === 0) {
+        el.innerHTML = '<div class="empty" style="padding:6px 0;">尚未設定固定項目，按「+ 新增」建立</div>';
+        return;
+      }
+      const clsMap = { expense: 'c-exp', income: 'c-inc', invest: 'c-inv' };
+      el.innerHTML = recurring.map(r => `
+        <div class="rec-item">
+          <span><strong>${r.category}</strong> · ${r.note || '固定項目'}</span>
+          <span style="display:flex;align-items:center;gap:8px;">
+            <strong class="${clsMap[r.type]}">${fmt(r.amount)}</strong>
+            <button class="del-btn" onclick="delRecurring(${r.id})">×</button>
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function addRecurring() {
+      const type = document.getElementById('recType').value;
+      const amount = Number(document.getElementById('recAmount').value);
+      const category = document.getElementById('recCat').value.trim() || '固定帳單';
+      const note = document.getElementById('recNote').value.trim();
+      if (!amount || amount <= 0) { alert('請輸入大於 0 的金額'); return; }
+      recurring.push({ id: Date.now(), type, category, note, amount });
+      localStorage.setItem(REC_KEY, JSON.stringify(recurring));
+      document.getElementById('recAmount').value = '';
+      document.getElementById('recCat').value = '';
+      document.getElementById('recNote').value = '';
+      document.getElementById('recForm').classList.add('hidden');
+      renderRecurring();
+    }
+
+    function delRecurring(id) {
+      recurring = recurring.filter(r => r.id !== id);
+      localStorage.setItem(REC_KEY, JSON.stringify(recurring));
+      renderRecurring();
+    }
+
+    function applyRecurring() {
+      if (recurring.length === 0) { alert('目前沒有設定固定項目'); return; }
+      const info = getCycleRange(currentCycle);
+      const existing = data.filter(d => getCycleKey(d.date) === currentCycle);
+      let added = 0;
+      recurring.forEach((r, idx) => {
+        const dup = existing.some(e => e.type === r.type && e.category === r.category && e.note === r.note && e.amount === r.amount);
+        if (!dup) {
+          data.push({
+            id: Date.now() + idx,
+            date: info.startIso,
+            type: r.type,
+            category: r.category,
+            amount: r.amount,
+            note: r.note
+          });
+          added++;
+        }
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render();
+      alert(added > 0 ? `已將 ${added} 筆固定項目帶入 ${info.title}！` : '本期的固定項目已經全部帶入過了。');
+    }
+
+    function addTx() {
+      const date = document.getElementById('txDate').value || todayStr;
+      const amount = Number(document.getElementById('txAmount').value);
+      const note = document.getElementById('txNote').value.trim();
+      if (!amount || amount <= 0) { alert('請輸入大於 0 的金額'); return; }
+      data.push({ id: Date.now(), date, type: currentType, category: selectedCat, amount, note });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      currentCycle = getCycleKey(date);
+      render();
+    }
+
+    function addIncomeQuick() {
+      const date = document.getElementById('incDate').value || todayStr;
+      const amount = Number(document.getElementById('incAmount').value);
+      const note = document.getElementById('incNote').value.trim();
+      if (!amount || amount <= 0) { alert('請輸入大於 0 的金額'); return; }
+      data.push({ id: Date.now(), date, type: 'income', category: selectedIncCat, amount, note });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      document.getElementById('incAmount').value = '';
+      document.getElementById('incNote').value = '';
+      currentCycle = getCycleKey(date);
+      render();
+    }
+
+    function delTx(id) {
+      if (!confirm('確定要刪除這筆紀錄嗎？')) return;
+      data = data.filter(item => item.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render();
+    }
+
+    function fmt(n) {
+      return '$' + Math.round(n).toLocaleString('zh-TW');
+    }
+
+    function render() {
+      const info = getCycleRange(currentCycle);
+      document.getElementById('cycleTitle').textContent = info.title;
+      document.getElementById('cycleRange').textContent = `${info.start} – ${info.end}`;
+
+      const items = data
+        .filter(item => getCycleKey(item.date) === currentCycle)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+      let inc = 0, exp = 0, inv = 0;
+      const expByCat = {};
+      const incByCat = {};
+
+      items.forEach(t => {
+        if (t.type === 'income') {
+          inc += t.amount;
+          incByCat[t.category] = (incByCat[t.category] || 0) + t.amount;
+        } else if (t.type === 'invest') {
+          inv += t.amount;
+        } else {
+          exp += t.amount;
+          expByCat[t.category] = (expByCat[t.category] || 0) + t.amount;
+        }
+      });
+
+      // === 頁面 1：記帳與支出 ===
+      const bal = inc - exp - inv;
+      document.getElementById('sumIncome').textContent = fmt(inc);
+      document.getElementById('sumExpense').textContent = fmt(exp);
+      document.getElementById('sumInvest').textContent = fmt(inv);
+      const balEl = document.getElementById('sumBalance');
+      balEl.textContent = fmt(bal);
+      balEl.style.color = bal >= 0 ? 'var(--income)' : 'var(--expense)';
+
+      // 預算進度條
+      const pct = budget > 0 ? Math.round((exp / budget) * 100) : 0;
+      document.getElementById('budgetUsedPct').textContent = `${pct}%`;
+      const bar = document.getElementById('budgetBar');
+      bar.style.width = `${Math.min(pct, 100)}%`;
+      bar.style.background = pct >= 100 ? 'var(--expense)' : (pct >= 80 ? 'var(--warn)' : 'var(--income)');
+      document.getElementById('budgetSpentText').textContent = `已支出 ${fmt(exp)}`;
+      document.getElementById('budgetLimitText').textContent = `預算 ${fmt(budget)}（剩 ${fmt(budget - exp)}）`;
+
+      // 支出分類條
+      const bCard = document.getElementById('breakdownCard');
+      const entries = Object.entries(expByCat).sort((a, b) => b[1] - a[1]);
+      if (entries.length > 0 && exp > 0) {
+        bCard.classList.remove('hidden');
+        document.getElementById('breakdownList').innerHTML = entries.map(([cat, amt]) => {
+          const p = Math.round((amt / exp) * 100);
+          return `
+            <div class="bar-item">
+              <div class="bar-head"><span>${cat}</span><span>${fmt(amt)} (${p}%)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:var(--expense);"></div></div>
+            </div>`;
+        }).join('');
+      } else {
+        bCard.classList.add('hidden');
+      }
+
+      // 明細
+      document.getElementById('txCount').textContent = `${items.length} 筆`;
+      const listEl = document.getElementById('txList');
+      listEl.innerHTML = items.length === 0
+        ? '<li class="empty">這期還沒有紀錄，馬上記一筆吧</li>'
+        : items.map(t => {
+            const sign = t.type === 'income' ? '+' : '-';
+            const cls = t.type === 'income' ? 'c-inc' : (t.type === 'invest' ? 'c-inv' : 'c-exp');
+            return `
+              <li class="tx-item">
+                <div class="tx-meta">
+                  <span class="title">${t.category}${t.note ? ' · ' + t.note : ''}</span>
+                  <span class="date">${t.date}</span>
+                </div>
+                <div class="tx-right">
+                  <span class="${cls}">${sign}${fmt(t.amount)}</span>
+                  <button class="del-btn" onclick="delTx(${t.id})">×</button>
+                </div>
+              </li>`;
+          }).join('');
+
+      // === 頁面 2：收入總覽 ===
+      document.getElementById('incPageTotal').textContent = fmt(inc);
+      document.getElementById('incPageInvest').textContent = fmt(inv);
+      const rate = inc > 0 ? Math.round((inv / inc) * 100) : 0;
+      document.getElementById('incPageRate').textContent = `${rate}%`;
+
+      // 收入結構
+      const incEntries = Object.entries(incByCat).sort((a, b) => b[1] - a[1]);
+      document.getElementById('incBreakdown').innerHTML = incEntries.length === 0
+        ? '<div class="empty">這期還沒有收入紀錄</div>'
+        : incEntries.map(([cat, amt]) => {
+            const p = Math.round((amt / inc) * 100);
+            return `
+              <div class="bar-item">
+                <div class="bar-head"><span>${cat}</span><span>${fmt(amt)} (${p}%)</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:var(--income);"></div></div>
+              </div>`;
+          }).join('');
+
+      // 近 6 期趨勢
+      const cycles = [];
+      for (let i = 5; i >= 0; i--) cycles.push(addMonthsToCycle(currentCycle, -i));
+      const trendData = cycles.map(ck => {
+        const cItems = data.filter(d => getCycleKey(d.date) === ck);
+        const cInc = cItems.filter(d => d.type === 'income').reduce((s, d) => s + d.amount, 0);
+        const cInv = cItems.filter(d => d.type === 'invest').reduce((s, d) => s + d.amount, 0);
+        return { ck, cInc, cInv };
+      });
+      const maxVal = Math.max(1, ...trendData.map(d => Math.max(d.cInc, d.cInv)));
+      document.getElementById('trendChart').innerHTML = trendData.map(d => {
+        const [, mm] = d.ck.split('-');
+        const iw = Math.round((d.cInc / maxVal) * 100);
+        const vw = Math.round((d.cInv / maxVal) * 100);
+        return `
+          <div class="trend-row">
+            <span>${Number(mm)}月期</span>
+            <div class="trend-bars">
+              <div class="trend-track"><div class="bar-fill" style="width:${iw}%;background:var(--income);"></div></div>
+              <div class="trend-track"><div class="bar-fill" style="width:${vw}%;background:var(--invest);"></div></div>
+            </div>
+            <span style="text-align:right;">${fmt(d.cInc)}</span>
+          </div>`;
+      }).join('');
+
+      // 本期收入明細
+      const incItems = items.filter(t => t.type === 'income');
+      document.getElementById('incCount').textContent = `${incItems.length} 筆`;
+      document.getElementById('incList').innerHTML = incItems.length === 0
+        ? '<li class="empty">這期還沒有收入紀錄</li>'
+        : incItems.map(t => `
+            <li class="tx-item">
+              <div class="tx-meta">
+                <span class="title">${t.category}${t.note ? ' · ' + t.note : ''}</span>
+                <span class="date">${t.date}</span>
+              </div>
+              <div class="tx-right">
+                <span class="c-inc">+${fmt(t.amount)}</span>
+                <button class="del-btn" onclick="delTx(${t.id})">×</button>
+              </div>
+            </li>`).join('');
+    }
+
+    function exportCSV() {
+      if (data.length === 0) { alert('目前沒有資料可匯出'); return; }
+      const header = ['薪資期', '日期', '類型', '分類', '金額', '備註'];
+      const typeMap = { expense: '支出', income: '收入', invest: '投資/存下' };
+      const rows = data
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map(t => [
+          getCycleKey(t.date),
+          t.date,
+          typeMap[t.type] || t.type,
+          t.category,
+          t.amount,
+          `"${(t.note || '').replace(/"/g, '""')}"`
+        ].join(','));
+      const csv = '﻿' + [header.join(','), ...rows].join('
+');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `16號發薪記帳_${todayStr}.csv`;
+      a.click();
+    }
+
+    init();
+  </script>
+</body>
+</html>
